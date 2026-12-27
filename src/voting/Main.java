@@ -1,57 +1,57 @@
-import javax.swing.*;
-import java.util.Scanner;
 package voting;
+
+import java.util.Scanner;
+import javax.swing.SwingUtilities;
 
 public class Main {
     public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        System.out.println("Welcome to the Voting System!");
-
-        System.out.print("Do you want to use the CLI or GUI? (C/G): ");
-        String interfaceType = scanner.nextLine().trim().toUpperCase();
-
-        if (interfaceType.equals("C")) {
-            runCLI();
-        } else if (interfaceType.equals("G")) {
-            SwingUtilities.invokeLater(() -> {
-                new VotingSystemGUI().setVisible(true);
-            });
+        Scanner input = new Scanner(System.in);
+        System.out.print("Mock election | [C] Console  [G] Desktop: ");
+        String mode = input.nextLine().strip();
+        if (mode.equalsIgnoreCase("G")) {
+            SwingUtilities.invokeLater(() -> new VotingSystemGUI().setVisible(true));
+        } else if (mode.equalsIgnoreCase("C")) {
+            runConsole(input);
         } else {
-            System.out.println("Invalid option.");
+            System.out.println("Choose C or G.");
         }
-        scanner.close();
     }
 
-    private static void runCLI() {
-        Scanner scanner = new Scanner(System.in);
+    private static String ask(Scanner input, String prompt) {
+        System.out.print(prompt + ": ");
+        return input.nextLine().strip();
+    }
 
-        System.out.print("Do you want to Register or Vote? (R/V): ");
-        String action = scanner.nextLine().trim().toUpperCase();
-
-        if (action.equals("R")) {
-            System.out.print("Enter Name: ");
-            String name = scanner.nextLine();
-            System.out.print("Enter Age: ");
-            int age = scanner.nextInt();
-            scanner.nextLine(); // Consume newline
-            System.out.print("Enter Voter ID: ");
-            String voterID = scanner.nextLine();
-
-            User newUser = new User(name, age, voterID);
-            boolean registered = Registration.registerUser(newUser);
-            System.out.println(registered ? "Registration successful!" : "Voter ID already registered.");
-
-        } else if (action.equals("V")) {
-            System.out.print("Enter Voter ID: ");
-            String voterID = scanner.nextLine();
-            System.out.println("Choose Party: [Democratic Party, Republican Party, Independent Party]");
-
-            String party = scanner.nextLine();
-            boolean voted = VotingSystem.castVote(voterID, party);
-            System.out.println(voted ? "Vote cast successfully!" : "Vote failed. Please try again.");
-        } else {
-            System.out.println("Invalid option.");
+    private static void runConsole(Scanner input) {
+        while (true) {
+            System.out.print("[R] Register  [V] Vote  [T] Totals  [Q] Quit: ");
+            try {
+                String action = input.nextLine().strip().toUpperCase();
+                switch (action) {
+                    case "R" -> {
+                        String name = ask(input, "Name");
+                        int age = Integer.parseInt(ask(input, "Age"));
+                        String id = ask(input, "Voter ID");
+                        boolean ok = Registration.registerUser(new User(name, age, id));
+                        System.out.println(ok ? "Registration successful." : "ID already registered.");
+                    }
+                    case "V" -> {
+                        String id = ask(input, "Voter ID");
+                        String party = ask(input, String.join(" / ", VotingSystem.PARTIES));
+                        System.out.println(VotingSystem.castVote(id, party)
+                            ? "Vote recorded." : "Check registration, party and previous votes.");
+                    }
+                    case "T" -> System.out.print(VotingSystem.results());
+                    case "Q" -> { return; }
+                    default -> System.out.println("Unknown option.");
+                }
+            } catch (NumberFormatException ex) {
+                System.out.println("Age must be a whole number.");
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                System.out.println(ex.getMessage());
+            } catch (java.util.NoSuchElementException ex) {
+                return;
+            }
         }
-        scanner.close();
     }
 }

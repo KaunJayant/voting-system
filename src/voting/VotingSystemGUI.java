@@ -1,169 +1,103 @@
 package voting;
 
-import javax.swing.*;
 import java.awt.*;
+import javax.swing.*;
 
 public class VotingSystemGUI extends JFrame {
-    private JTextField nameField, ageField, voterIDField;
-    private JComboBox<String> partyComboBox;
-    private CardLayout cardLayout;
-    private JPanel cardPanel;
-
     public VotingSystemGUI() {
-        setTitle("Voting System");
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(400, 300);
+        super("Mock election");
+        setDefaultCloseOperation(EXIT_ON_CLOSE);
+        var tabs = new JTabbedPane();
+        tabs.addTab("Register", registrationPanel());
+        tabs.addTab("Vote", ballotPanel());
+        var totals = new JTextArea(5, 28);
+        totals.setEditable(false);
+        totals.setBorder(BorderFactory.createEmptyBorder(18, 18, 18, 18));
+        tabs.addTab("Totals", totals);
+        tabs.addChangeListener(event -> {
+            if (tabs.getSelectedComponent() == totals) {
+                try {
+                    totals.setText(VotingSystem.results());
+                } catch (IllegalStateException ex) {
+                    totals.setText(ex.getMessage());
+                }
+            }
+        });
+        add(tabs);
+        pack();
+        setMinimumSize(new Dimension(480, 265));
         setLocationRelativeTo(null);
-
-        cardLayout = new CardLayout();
-        cardPanel = new JPanel(cardLayout);
-
-        // Create panels
-        cardPanel.add(createMainPanel(), "main");
-        cardPanel.add(createRegistrationPanel(), "register");
-        cardPanel.add(createVotingPanel(), "vote");
-
-        add(cardPanel);
     }
 
-    private JPanel createMainPanel() {
-        JPanel panel = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-
-        JButton registerButton = new JButton("Register");
-        JButton voteButton = new JButton("Vote");
-
-        registerButton.addActionListener(e -> cardLayout.show(cardPanel, "register"));
-        voteButton.addActionListener(e -> cardLayout.show(cardPanel, "vote"));
-
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        panel.add(registerButton, gbc);
-
-        gbc.gridx = 1;
-        panel.add(voteButton, gbc);
-
+    private JPanel form() {
+        var panel = new JPanel(new GridLayout(4, 2, 10, 12));
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
         return panel;
     }
 
-    private JPanel createRegistrationPanel() {
-        JPanel panel = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
+    private void field(JPanel panel, String title, JComponent component) {
+        var label = new JLabel(title);
+        label.setLabelFor(component);
+        panel.add(label);
+        panel.add(component);
+    }
 
-        nameField = new JTextField(15);
-        ageField = new JTextField(15);
-        voterIDField = new JTextField(15);
-        JButton submitButton = new JButton("Register");
-        JButton backButton = new JButton("Back");
-
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        panel.add(new JLabel("Name:"), gbc);
-        gbc.gridx = 1;
-        panel.add(nameField, gbc);
-
-        gbc.gridx = 0;
-        gbc.gridy = 1;
-        panel.add(new JLabel("Age:"), gbc);
-        gbc.gridx = 1;
-        panel.add(ageField, gbc);
-
-        gbc.gridx = 0;
-        gbc.gridy = 2;
-        panel.add(new JLabel("Voter ID:"), gbc);
-        gbc.gridx = 1;
-        panel.add(voterIDField, gbc);
-
-        gbc.gridx = 0;
-        gbc.gridy = 3;
-        panel.add(backButton, gbc);
-        gbc.gridx = 1;
-        panel.add(submitButton, gbc);
-
-        submitButton.addActionListener(e -> {
+    private JPanel registrationPanel() {
+        var panel = form();
+        var name = new JTextField(16);
+        var age = new JTextField();
+        var id = new JTextField();
+        field(panel, "Name", name);
+        field(panel, "Age (18+)", age);
+        field(panel, "Voter ID", id);
+        var submit = new JButton("Register");
+        field(panel, "Use demo details only", submit);
+        submit.addActionListener(event -> {
             try {
-                String name = nameField.getText();
-                int age = Integer.parseInt(ageField.getText());
-                String voterID = voterIDField.getText();
-
-                User user = new User(name, age, voterID);
-                boolean success = Registration.registerUser(user);
-                
-                JOptionPane.showMessageDialog(this, 
-                    success ? "Registration successful!" : "Registration failed!");
-                
-                if (success) {
-                    nameField.setText("");
-                    ageField.setText("");
-                    voterIDField.setText("");
-                    cardLayout.show(cardPanel, "main");
+                User user = new User(name.getText(), Integer.parseInt(age.getText().strip()), id.getText());
+                if (Registration.registerUser(user)) {
+                    name.setText("");
+                    age.setText("");
+                    id.setText("");
+                    JOptionPane.showMessageDialog(this, "Registered. Open Vote to cast a ballot.");
+                } else {
+                    JOptionPane.showMessageDialog(this, "This ID is already registered.");
                 }
             } catch (NumberFormatException ex) {
-                JOptionPane.showMessageDialog(this, "Please enter a valid age!");
+                JOptionPane.showMessageDialog(this, "Age must be a whole number.");
+            } catch (IllegalArgumentException | IllegalStateException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage());
             }
         });
-
-        backButton.addActionListener(e -> {
-            cardLayout.show(cardPanel, "main");
-            nameField.setText("");
-            ageField.setText("");
-            voterIDField.setText("");
-        });
-
         return panel;
     }
 
-    private JPanel createVotingPanel() {
-        JPanel panel = new JPanel(new GridBagLayout());
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(5, 5, 5, 5);
-
-        voterIDField = new JTextField(15);
-        String[] parties = {"Democratic Party", "Republican Party", "Independent Party"};
-        partyComboBox = new JComboBox<>(parties);
-        JButton submitButton = new JButton("Cast Vote");
-        JButton backButton = new JButton("Back");
-
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        panel.add(new JLabel("Voter ID:"), gbc);
-        gbc.gridx = 1;
-        panel.add(voterIDField, gbc);
-
-        gbc.gridx = 0;
-        gbc.gridy = 1;
-        panel.add(new JLabel("Select Party:"), gbc);
-        gbc.gridx = 1;
-        panel.add(partyComboBox, gbc);
-
-        gbc.gridx = 0;
-        gbc.gridy = 2;
-        panel.add(backButton, gbc);
-        gbc.gridx = 1;
-        panel.add(submitButton, gbc);
-
-        submitButton.addActionListener(e -> {
-            String voterID = voterIDField.getText();
-            String party = (String) partyComboBox.getSelectedItem();
-            
-            boolean success = VotingSystem.castVote(voterID, party);
-            
-            JOptionPane.showMessageDialog(this, 
-                success ? "Vote cast successfully!" : "Voting failed!");
-            
-            if (success) {
-                voterIDField.setText("");
-                cardLayout.show(cardPanel, "main");
+    private JPanel ballotPanel() {
+        var panel = form();
+        var id = new JTextField();
+        var party = new JComboBox<>(VotingSystem.PARTIES.toArray(String[]::new));
+        party.setSelectedIndex(-1);
+        field(panel, "Voter ID", id);
+        field(panel, "Party", party);
+        var submit = new JButton("Cast vote");
+        field(panel, "One vote per ID", submit);
+        submit.addActionListener(event -> {
+            if (party.getSelectedIndex() < 0) {
+                JOptionPane.showMessageDialog(this, "Select a party first.");
+                return;
+            }
+            try {
+                if (VotingSystem.castVote(id.getText(), (String) party.getSelectedItem())) {
+                    id.setText("");
+                    party.setSelectedIndex(-1);
+                    JOptionPane.showMessageDialog(this, "Vote recorded.");
+                } else {
+                    JOptionPane.showMessageDialog(this, "Check registration and previous votes.");
+                }
+            } catch (IllegalStateException ex) {
+                JOptionPane.showMessageDialog(this, ex.getMessage());
             }
         });
-
-        backButton.addActionListener(e -> {
-            cardLayout.show(cardPanel, "main");
-            voterIDField.setText("");
-        });
-
         return panel;
     }
 }
