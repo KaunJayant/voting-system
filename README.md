@@ -22,6 +22,15 @@ java -cp build voting.Main
 
 The app treats IDs as case-insensitive. It stores registrations, participation flags and aggregate counts in `.voting-demo/election.properties` under the current user's home folder. To start a separate election, run `java -Dvoting.dir=another-demo -cp build voting.Main`.
 
+## Verify the ballot rules
+
+Run these commands from the project root. The test creates a temporary election and checks duplicate registrations, invalid choices, and two simultaneous votes from one voter.
+
+```sh
+javac -encoding UTF-8 -d build src/voting/*.java tests/BallotTest.java
+java -cp build voting.BallotTest
+```
+
 ## Design and scope
 
 A file lock serializes updates across app instances. Each successful operation writes a replacement snapshot before committing the change. Ballots increment party totals without storing a party alongside a voter ID.
