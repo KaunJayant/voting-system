@@ -1,0 +1,6 @@
+*.class
+*.jar
+.LCK*
+.env*
+build/
+out/

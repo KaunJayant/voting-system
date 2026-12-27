@@ -1,0 +1,16 @@
+CREATE DATABASE IF NOT EXISTS votingsystem;
+USE votingsystem;
+
+CREATE TABLE IF NOT EXISTS users (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(50),
+    age INT,
+    voterID VARCHAR(20) UNIQUE
+);
+
+CREATE TABLE IF NOT EXISTS votes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    voterID VARCHAR(20),
+    party VARCHAR(50),
+    FOREIGN KEY (voterID) REFERENCES users(voterID)
+);
